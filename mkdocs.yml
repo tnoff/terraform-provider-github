@@ -1,0 +1,13 @@
+site_name: 'terraform-provider-github (fork)'
+site_description: 'Temporary fork of integrations/terraform-provider-github carrying the fork-PR contributor approval resources'
+
+# docs/ is the provider's Terraform registry documentation, not site pages, so the site has its own directory.
+docs_dir: techdocs
+
+nav:
+  - Home: index.md
+  - Releasing: RELEASE.md
+  - Verifying attestations: VERIFY_ATTESTATIONS.md
+
+plugins:
+  - techdocs-core

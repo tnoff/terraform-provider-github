@@ -4,7 +4,8 @@
 #
 # github.com/project-slug is DERIVED by the portal's
 # AnnotateScmSlugEntityProcessor from the location this file was fetched from.
-# No techdocs-ref: there is no mkdocs.yml here, FORK.md is the documentation.
+# techdocs-ref: mkdocs.yml publishes FORK.md (home), RELEASE.md and VERIFY_ATTESTATIONS.md from techdocs/
+# (docs/ here is the provider's registry documentation, so the site has its own directory).
 #
 # lifecycle is `experimental` while this is a temporary fork that nothing
 # consumes yet. Move it to `production` when tnoff/terraform's stacks actually
@@ -14,6 +15,8 @@ apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: terraform-provider-github
+  annotations:
+    backstage.io/techdocs-ref: dir:.
   description: >-
     Temporary fork of integrations/terraform-provider-github v6.13.0 plus upstream
     PR #3446 (the fork-PR contributor approval resources, unreleased upstream).
