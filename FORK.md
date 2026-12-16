@@ -26,29 +26,36 @@ repos can manage the policy from terraform now:
 | `go-github/v86` -> `v88` imports in the two new resources | #3446 predates v6.13.0's move to v88; import path only |
 | `main` is v6.13.0 + the above, **not** upstream's `main` | upstream `main` is unreleased work; we ship a tagged base |
 | Trimmed `.goreleaser.yml`: linux/darwin x amd64/arm64, no GPG/cosign/SBOM | upstream's signing keys are not available here |
-| Own `ci.yaml`, `release.yaml`, `upstream-watch.yml`, `notify-failure.yml` | fleet conventions; upstream's acceptance-test, labeler, stale and bot workflows removed |
+| Own `ci.yml`, `cd.yml`, `scheduled.yml`, `release.yaml`, `notify-failure.yml` | fleet conventions; upstream's acceptance-test, labeler, stale and bot workflows removed |
 | `CODEOWNERS` is `* @tnoff`; issue/PR templates and Dependabot config removed | this is not an upstream contribution channel |
 
 ## Workflows
 
-- **CI** (`ci.yaml`): build, vet, unit tests, secret scan, workflow-contract
-  check; the `CI result` job aggregates them and is the one required check.
-  Acceptance tests (`TestAcc*`) are excluded by name, as in upstream's `make test`:
-  they need a live org and token.
+- **CI** (`ci.yml`, pull requests): build, vet, unit tests, secret scan, workflow-contract
+  check; the `CI result` job aggregates them and is the one check to require. A change filter
+  skips the Go build for a PR that touches only prose (the root `*.md` pages, `docs/*.md`,
+  `techdocs/*.md`, `mkdocs.yml`, `catalog-info.yaml`, `renovate.json` and `.fork-base`); the
+  secret scan always runs. Acceptance tests (`TestAcc*`) are excluded by name, as in upstream's
+  `make test`: they need a live org and token.
+- **CD** (`cd.yml`, push to `main` and tags): asks fleet-mirror to push to the GitLab copy
+  and publishes these pages to Backstage TechDocs when `techdocs/`, `mkdocs.yml`,
+  `catalog-info.yaml`, `FORK.md`, `RELEASE.md` or `VERIFY_ATTESTATIONS.md` changed. It does not
+  release: a merge to `main` is not a release.
 - **Release** (`release.yaml`): pushing a `v*` tag builds and publishes the zips,
   a `SHA256SUMS` file and a build-provenance attestation. A manual run
   (`workflow_dispatch`) does a snapshot build and uploads `dist/` as a workflow
   artifact without publishing.
-- **Upstream watch** (`upstream-watch.yml`, weekly): fails, and so pings Discord via
-  `notify-failure.yml`, in two cases: an upstream release now contains the resource
-  (retire the fork), or upstream's latest release is newer than `.fork-base` (we
-  are out of date; rebase). The summary lists the files both sides changed, which
-  is where conflicts will be.
-- **Scheduled** (`scheduled.yml`, weekly): Renovate, limited by `renovate.json` to
-  the workflow pins. Go modules are deliberately not managed, so the code stays
-  "upstream's release plus our patch"; upstream's own dependency bumps arrive with
-  the next upstream release. Nothing automerges. Needs the `CI_APP_*` secrets and
-  the tnoff-ci App on this repo.
+- **Scheduled** (`scheduled.yml`, weekly, or by hand): two jobs, and a manual run does
+  Renovate only unless you opt in to the other
+  (`gh workflow run scheduled.yml -R tnoff/terraform-provider-github -f upstream_watch=true`).
+  - *Renovate*, limited by `renovate.json` to the workflow pins. Go modules are deliberately
+    not managed, so the code stays "upstream's release plus our patch"; upstream's own
+    dependency bumps arrive with the next upstream release. Nothing automerges. Needs the
+    `CI_APP_*` secrets and the tnoff-ci App on this repo.
+  - *Upstream watch*: fails, and so pings Discord via `notify-failure.yml`, in two cases: an
+    upstream release now contains the resource (retire the fork), or upstream's latest release
+    is newer than `.fork-base` (we are out of date; rebase). The summary lists the files both
+    sides changed, which is where conflicts will be.
 - **Notify on failure**: fleet-wide Discord alert for non-PR failures.
 
 ## Verifying a release
@@ -75,7 +82,7 @@ go build ./... && go vet ./... && go test ./...
 ```
 
 Expect conflicts in `github/provider.go` (the four registrations) and anywhere
-`upstream-watch` listed. If upstream renamed or changed the go-github major
+the upstream watch listed. If upstream renamed or changed the go-github major
 version, fix the import in the two new resources as `2d595a96` did. Open a PR
 into `main`, then tag a release.
 
@@ -104,7 +111,7 @@ and rename on download, not trust the asset name.
 
 ## Retiring the fork
 
-When `upstream-watch` fails (or you see the resource in an upstream release):
+When the upstream watch fails (or you see the resource in an upstream release):
 
 1. Point consumers back at `integrations/github` at that release and drop the
    mirror configuration.
