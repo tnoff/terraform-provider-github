@@ -36,7 +36,7 @@ metadata:
       title: Upstream PR (the patch)
 spec:
   type: library
-  system: shared-libraries
+  system: fleet-management
   owner: group:default/admin
   lifecycle: experimental
   dependsOn:
